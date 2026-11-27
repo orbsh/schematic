@@ -45,6 +45,7 @@ this crate is a bug in the adapter.
 | selector | the field `branch` of a step's output: one key, one value — exclusivity is structural |
 | pass / attempt | `pass` counts traversals, `attempt` counts fan-out children or retries; the triple `(step, pass, attempt)` is the idempotency key |
 | run | `plan_hash` (the caller's identity for the definition), params, and an append-only entry log |
+| declaration | `plan_from_declaration` refuses a `steps` that is the old ordered array, by name, and reads anything else as the textual form; fetching the declaration and who may run it stay with the host |
 
 ## Two forms
 

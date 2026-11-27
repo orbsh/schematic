@@ -10,7 +10,9 @@
 //!
 //! - **binary** ([`codec`]) — what Rust programs exchange, and what a consumer loads;
 //! - **JSON** ([`plan_from_json`], [`plan_to_json`]) — the textual form, for authoring,
-//!   storage, review and the converter in `schematic-cli`.
+//!   storage, review and the converter in `schematic-cli`;
+//! - **a declaration** ([`plan_from_declaration`]) — the textual form as a host's authoring
+//!   door receives it, where the old ordered-array shape is refused by name.
 //!
 //! The vocabulary is closed on purpose. A step's branch is one selector value, an edge
 //! tests equality or is the fallback, a cycle pays a budget. None of that can express
@@ -36,6 +38,60 @@ use serde::Serialize;
 /// Parse the textual form of a plan.
 pub fn plan_from_json(text: &str) -> Result<Plan, serde_json::Error> {
     serde_json::from_str(text)
+}
+
+/// Read a DECLARATION as a plan: the text a host's authoring door hands over, before anything
+/// knows whether it is the model.
+///
+/// A leading `[` is the old ordered array, refused by name rather than parsed — an array says
+/// "next" and a plan says "when its inputs resolve", and only the second can be a run. The
+/// sentence lives here, where the shape is defined, so every host refuses it with the same
+/// words; the door prefixes its own name. Anything else is the textual form ([`plan_from_json`]).
+///
+/// What this does NOT do is the host's, and stays there: fetching the declaration, resolving a
+/// mount, deciding who may run it.
+pub fn plan_from_declaration(text: &str) -> Result<Plan, PlanReadError> {
+    if text.trim_start().starts_with('[') {
+        return Err(PlanReadError::OldShape);
+    }
+    plan_from_json(text).map_err(PlanReadError::Json)
+}
+
+/// Why a declaration is not a plan.
+///
+/// `Display` is the sentence read back by whoever wrote the declaration, so `OldShape` names the
+/// migration instead of an offset: re-declaring it as a graph is the only act that fixes it.
+#[derive(Debug)]
+pub enum PlanReadError {
+    /// The declaration is the old ordered list — a bare array of steps.
+    OldShape,
+    /// It is not JSON, or not this model.
+    Json(serde_json::Error),
+}
+
+impl std::fmt::Display for PlanReadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            // Host-neutral on purpose: no door name and no "this skill's". The kernel is handed
+            // text and does not know which door read it; the host prefixes the name.
+            Self::OldShape => write!(
+                f,
+                "`steps` is the old ordered list, not a plan. Re-declare it as a graph (a plan: \
+                 steps + control edges) — an array says \"next\" and a plan says \"when its \
+                 inputs resolve\", and only the second can be a run."
+            ),
+            Self::Json(err) => write!(f, "`steps` is not a plan: {err}"),
+        }
+    }
+}
+
+impl std::error::Error for PlanReadError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::OldShape => None,
+            Self::Json(err) => Some(err),
+        }
+    }
 }
 
 /// Render a plan as the textual form (pretty: it is meant to be read and diffed).

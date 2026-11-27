@@ -190,5 +190,11 @@ that make the computation possible.
   host's (and its budget's).
 - **Optional inputs** — every reference is required today; `blocked` names what is missing, and a
   step cannot declare "run without it".
-- **Plan compilation** — this crate reads a plan; compiling a skill node's `steps` prop into one is
-  the adapter's job (gravity), cached by the subgraph's content hash.
+- **The declaration door is the kernel's.** Turning a declaration's `steps` text into a `Plan` is
+  this crate's (`plan_from_declaration`), and so is the refusal of the old ordered array: an array
+  says "next" and a plan says "when its inputs resolve", so the sentence is stated once, where the
+  shape is defined, and a host prefixes its own door name rather than restating it. Store lookup,
+  mount resolution and who-may-run stay with the host.
+- **Lowering a plan** — compiling the model into a lower artifact (a static table today, a leaf
+  language later) is a backend's job, cached by the plan's content hash: this crate reads a plan,
+  it does not emit one.

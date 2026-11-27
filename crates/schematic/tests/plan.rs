@@ -7,7 +7,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use schematic::{
-    decode_plan, decode_run, encode_plan, encode_run, plan_from_bytes, plan_from_json, plan_to_json,
+    decode_plan, decode_run, encode_plan, encode_run, plan_from_bytes, plan_from_declaration,
+    plan_from_json, plan_to_json,
 };
 
 /// The worked example: an entry, a call whose target is an address rather than a code row, a
@@ -59,6 +60,28 @@ fn the_textual_form_is_the_plan() {
     assert_eq!(judge.out_edges[0].budget, Some(2));
     let problems = schematic::validate(&plan);
     assert!(problems.is_empty(), "{problems:?}");
+}
+
+/// A declaration is read at one door, and the old ordered list is refused BY NAME there: the
+/// sentence says what the shape is and what to do with it, and leading whitespace does not
+/// change which shape the text is.
+#[test]
+fn a_declaration_that_is_the_old_ordered_list_is_refused_by_name() {
+    use schematic::PlanReadError;
+
+    for text in [r#"[{"code_id": 4}]"#, "\n   [{\"code_id\": 4}]\n"] {
+        let error = plan_from_declaration(text).expect_err("an array is not a plan");
+        assert!(matches!(error, PlanReadError::OldShape), "{error:?}");
+        assert!(error.to_string().contains("old ordered list"), "{error}");
+    }
+}
+
+/// A declaration in the textual form is the plan — the door adds a refusal, never a second
+/// reading of the model.
+#[test]
+fn a_declaration_in_the_textual_form_is_the_plan() {
+    let plan = plan_from_declaration(EXAMPLE).expect("the example parses through the door");
+    assert_eq!(plan, plan_from_json(EXAMPLE).expect("parses"));
 }
 
 /// Reading a plan does not depend on the file name: the leading bytes decide.
